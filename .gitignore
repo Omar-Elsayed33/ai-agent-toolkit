@@ -1,0 +1,43 @@
+# ---------------------------------------------------------------------------
+# Secrets — NEVER commit these. Use .env.example as the template instead.
+# ---------------------------------------------------------------------------
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+id_rsa
+id_ed25519
+*.p12
+*.pfx
+
+# ---------------------------------------------------------------------------
+# Toolkit runtime / generated output
+# ---------------------------------------------------------------------------
+.ai-agent-toolkit-backup-*/   # timestamped backups created by the installer
+graphify-out/                 # Graphify knowledge-graph output (regenerable)
+*.log
+
+# ---------------------------------------------------------------------------
+# Obsidian local workspace state (keep notes, ignore per-machine UI state)
+# ---------------------------------------------------------------------------
+wiki/.obsidian/workspace.json
+wiki/.obsidian/workspace-mobile.json
+wiki/.obsidian/cache
+
+# ---------------------------------------------------------------------------
+# OS / editor noise
+# ---------------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# ---------------------------------------------------------------------------
+# Language tooling (only relevant if you add a Node/Python CLI later)
+# ---------------------------------------------------------------------------
+node_modules/
+__pycache__/
+*.pyc
+.venv/
