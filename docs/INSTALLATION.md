@@ -157,8 +157,9 @@ Under each root the layout is:
 
 - **Idempotent** — re-running skips files that are byte-for-byte unchanged.
 - **Backups** — when a file would be overwritten with different content, the old
-  version is copied to `.ai-agent-toolkit-backup-<timestamp>/` first (unless
-  `--force`). That backup dir is git-ignored.
+  version is copied to `~/.ai-agent-toolkit/backups/<timestamp>/` first (unless
+  `--force`). Backups live under your home directory — never in the repo or the
+  install target — so installer runs never litter your project.
 - **Dry run** — use `--dry-run` to preview every action without changing anything.
 - **Secrets** — the installer never reads or writes secrets. Copy
   [`.env.example`](../.env.example) to `.env` (git-ignored) and set keys in your
@@ -203,7 +204,7 @@ aborts the install.
 
 Delete the installed component dirs under the target root (e.g.
 `~/.claude/agents`, `~/.claude/commands`). Restore any overwritten files from the
-`.ai-agent-toolkit-backup-<timestamp>/` directory if needed.
+`~/.ai-agent-toolkit/backups/<timestamp>/` directory if needed.
 
 ---
 
@@ -266,7 +267,7 @@ Delete the installed component dirs under the target root (e.g.
 
 ### الأمان والنسخ الاحتياطي
 - **عديم الأثر عند التكرار (Idempotent)**: يتخطّى الملفات غير المتغيّرة.
-- **نسخ احتياطي**: تُحفظ النسخة القديمة في `.ai-agent-toolkit-backup-<الطابع-الزمني>/`
+- **نسخ احتياطي**: تُحفظ النسخة القديمة في `~/.ai-agent-toolkit/backups/<الطابع-الزمني>/`
   قبل أي استبدال (إلا مع `--force`).
 - **تجربة بلا تغيير**: استخدم `--dry-run`.
 - **الأسرار**: لا يقرأ المثبّت ولا يكتب أي سر. انسخ
