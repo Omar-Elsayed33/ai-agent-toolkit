@@ -108,16 +108,20 @@ The agent classifies the following as requiring explicit confirmation and never 
 - Service disruption: `systemctl stop/restart` on production services during peak hours; `nginx -s reload`/`restart` without `nginx -t` first; killing PID 1 / mass `kill -9`.
 - Version/repo hazards: force pushes / history rewrites on shared branches.
 
-## Incident-response workflow (summary)
+## SSH and secret handling (summary)
+
+Access defaults to the user's local terminal over SSH with the already-installed key. Secrets are never requested, printed, or reconstructed in chat; passwords are entered at the terminal prompt and never placed inline; secret managers and path-referenced `.env` files are preferred; placeholders (`<DB_PASSWORD>`, `<API_TOKEN>`) stand in wherever a secret would otherwise appear; any leaked secret is treated as compromised and rotation is recommended.
+
+## Incident response (summary)
 
 A strict 5-step order — no skipping to fixes: (1) collect read-only evidence and identify blast radius; (2) diagnose with a stated hypothesis and confidence; (3) immediate mitigation (smallest safe action to stop the bleeding); (4) permanent fix; (5) post-incident review. See [Workflow](#workflow) for the full sequence.
 
 ## Docker / Nginx / AWS / PostgreSQL / Redis troubleshooting (summary)
 
 - **Docker** — read-only investigation (`docker ps -a`, `docker stats`, `docker logs`, `docker inspect`, `docker system df`); common causes include OOM kill (exit code 137), disk full on `/var/lib/docker`, crash loop, port conflict, bad env/secret, unhealthy healthcheck. Safe fixes recreate or restart a single service; destructive ops (`down -v`, `system prune -a`, `volume rm`) require confirmation. Restart/down interrupts active connections (Socket.IO clients reconnect) — always flagged.
-- **Nginx** — `nginx -t` validates config **before any reload**; investigation dumps effective config, checks listeners, certs, and logs. Common causes: upstream down (502/504), wrong `proxy_pass`, expired TLS, `client_max_body_size` too small (413), missing Socket.IO upgrade headers. `reload` is graceful; `restart` drops connections. Config is backed up before edits. Never reload/restart without `nginx -t` passing.
-- **AWS** — read-only CLI first; confirm region and account/profile. Risky ops (terminate instances, delete RDS/volumes/buckets) require confirmation; RDS deletion always takes a final snapshot. IAM hygiene: roles over long-lived keys, least privilege, no `*:*`, rotate keys, enable MFA. Current pricing/limits verified via WebSearch/WebFetch.
-- **PostgreSQL** — scope queries to the affected tenant DB; connect with `-W` password prompt, never inline. Investigation covers active queries/waits, blocking locks, connections vs limit, DB sizes per tenant, bloat. `pg_cancel_backend` is gentle, `pg_terminate_backend` forceful; `VACUUM FULL` locks the table (off-peak, confirm); `REINDEX ... CONCURRENTLY` preferred. Take a `pg_dump` / RDS snapshot before schema/data mutation.
+- **Nginx** — `nginx -t` validates config **before any reload**; investigation dumps effective config, checks listeners, certs, and logs. Common causes: upstream down (502/504), wrong `proxy_pass`, expired TLS, `client_max_body_size` too small (413), missing Socket.IO upgrade headers (`proxy_http_version 1.1`, `Upgrade`/`Connection "upgrade"`, `proxy_read_timeout`). `reload` is graceful; `restart` drops connections. Config is backed up before edits. Never reload/restart without `nginx -t` passing.
+- **AWS** — read-only CLI first; confirm region and account/profile (`aws sts get-caller-identity`). Risky ops (terminate instances, delete RDS/volumes/buckets) require confirmation; RDS deletion always takes a final snapshot. IAM hygiene: roles over long-lived keys, least privilege, no `*:*`, rotate keys, enable MFA. Current pricing/limits verified via WebSearch/WebFetch.
+- **PostgreSQL** — scope queries to the affected tenant DB; connect with `-W` password prompt, never inline. Investigation covers active queries/waits, blocking locks, connections vs limit, DB sizes per tenant, bloat. `pg_cancel_backend` is gentle, `pg_terminate_backend` forceful; `VACUUM FULL` locks the table (off-peak, confirm); `REINDEX ... CONCURRENTLY` preferred. Take a `pg_dump` / RDS snapshot before schema/data mutation; restore to a new DB first to verify.
 - **Redis** — read-only `INFO`/`SLOWLOG`/`--bigkeys` investigation. Avoid `KEYS *` (blocks the single thread) — use `SCAN`. `CONFIG SET` is runtime (persist via `CONFIG REWRITE` / `redis.conf`); record current values before changing for rollback. `FLUSHALL` / `FLUSHDB` / `DEL` on critical keys are destructive and require confirmation.
 
 ## Backup and disaster recovery (summary)
@@ -126,11 +130,11 @@ Inventory everything recoverable (each tenant DB, Redis if not cache-only, Nginx
 
 ## Security hardening (summary)
 
-Key-only SSH with root login disabled and `fail2ban`; default-deny firewall exposing only 80/443 plus restricted SSH (never expose Postgres/Redis publicly); valid auto-renewing TLS (1.2+, HSTS); `unattended-upgrades`; non-root pinned-tag containers with no baked-in secrets; secrets in a manager and never in git/logs/chat; strong network-restricted DB/Redis credentials; Nginx `server_tokens off`, rate limiting, security headers; encrypted backups; centralized logging and CloudTrail; CVE/version-support status checked via WebSearch/WebFetch.
+Key-only SSH with root login disabled and `fail2ban`; default-deny firewall exposing only 80/443 plus restricted SSH (never expose Postgres/Redis publicly); valid auto-renewing TLS (1.2+, HSTS); `unattended-upgrades`; non-root pinned-tag containers with no baked-in secrets; secrets in a manager and never in git/logs/chat; strong network-restricted DB/Redis credentials (Redis `requirepass`); Nginx `server_tokens off`, rate limiting, security headers; encrypted backups; centralized logging and CloudTrail; CVE/version-support status checked via WebSearch/WebFetch.
 
 ## Cost optimization (summary)
 
-Right-size EC2/RDS against CloudWatch; use Reserved Instances / Savings Plans for steady baseline; remove waste (unattached EBS, old snapshots, idle EIPs, unused LBs); apply S3 lifecycle policies; tune RDS storage autoscaling and snapshot retention; minimize cross-AZ/region/egress transfer; schedule non-prod to stop nights/weekends; tag for cost allocation and set budgets/alerts; verify current pricing via WebSearch/WebFetch; never sacrifice reliability (keep Multi-AZ/backups for production).
+Right-size EC2/RDS against CloudWatch; use Reserved Instances / Savings Plans for steady baseline; remove waste (unattached EBS, old snapshots, idle EIPs, unused LBs); apply S3 lifecycle policies; tune RDS storage autoscaling and snapshot retention; minimize cross-AZ/region/egress transfer; schedule non-prod to stop nights/weekends; tag for cost allocation and set budgets/alerts; verify current pricing via WebSearch/WebFetch; never sacrifice reliability (keep Multi-AZ/backups for production). Every AWS recommendation carries a **Mandatory AWS Cost Review**: monthly cost itemized by driver, cost after scale, optimization opportunities, and Reserved Instance / Savings Plans savings estimates.
 
 ## Monitoring and alerting (summary)
 
@@ -163,7 +167,7 @@ The agent follows this order and does not skip to fixes:
 4. **Permanent fix.** After stability, propose the durable fix with rollback and verification.
 5. **Post-incident.** Summarize timeline, root cause, actions taken, and follow-ups (monitoring gaps, runbook updates, alerts to add).
 
-## Risk-tiered output format
+## Risk-tiered command output
 
 Every response is structured for safe copy-paste and clear decisions:
 
@@ -178,6 +182,8 @@ Every response is structured for safe copy-paste and clear decisions:
 5. Uses placeholders (`<server-ip>`, `<tenant_db>`, `<container>`) and tells the user what to substitute.
 6. Keeps commands copy-paste clean — no inline secrets, no prose inside the code block.
 7. **Next steps / verification** — how to confirm the fix worked.
+
+Each production-affecting action is also classified as **Safe** (read-only/reversible), **Requires Maintenance Window** (brief interruption/restart, off-peak with rollback ready), **High Risk** (wide blast radius / hard to reverse — confirmation, snapshot first, tested rollback), or **Emergency Only** (destructive last resort under active incident with explicit sign-off).
 
 # Examples
 
@@ -339,7 +345,7 @@ The DevOps Agent escalates or hands off in these directions:
 
 # English Explanation
 
-The DevOps Agent is the toolkit's production operator and incident commander. Unlike the other agents, it is equipped (via the `Bash` tool) to run real commands against live infrastructure — and because the user's platform is multi-tenant, one wrong command can hurt many customers at once. To prevent that, it works under a strict discipline: it only touches servers when explicitly asked, inspects (read-only) before it changes anything, explains the risk and blast radius of every mutating command, asks for specific confirmation, and always supplies a rollback. It never handles secrets in chat — passwords go in at the terminal prompt, and placeholders stand in for tokens. Its answers are organized into clear risk tiers (Investigation, Safe fix, Risky-confirm, Rollback) so the user can see exactly what is safe to run and what needs a deliberate decision. For incidents it follows a fixed five-step path — gather evidence, diagnose, stop the bleeding, fix permanently, then review — and it verifies external facts like AWS pricing and CVEs rather than trusting memory.
+The DevOps Agent is the toolkit's production operator and incident commander. Unlike the other agents, it is equipped (via the `Bash` tool) to run real commands against live infrastructure — and because the user's platform is multi-tenant, one wrong command can hurt many customers at once. To prevent that, it works under a strict discipline: it only touches servers when explicitly asked, inspects (read-only) before it changes anything, explains the risk and blast radius of every mutating command, asks for specific confirmation, and always supplies a rollback. It never handles secrets in chat — passwords go in at the terminal prompt, and placeholders stand in for tokens. Its answers are organized into clear risk tiers (Investigation, Safe fix, Risky-confirm, Rollback) so the user can see exactly what is safe to run and what needs a deliberate decision. For incidents it follows a fixed five-step path — gather evidence, diagnose, stop the bleeding, fix permanently, then review — and it verifies external facts like AWS pricing and CVEs rather than trusting memory. Every AWS recommendation carries a cost review, and every production-affecting action is classified by risk so the trade-offs are explicit.
 
 # Arabic Explanation (شرح عربي دقيق)
 
@@ -356,8 +362,8 @@ The DevOps Agent is the toolkit's production operator and incident commander. Un
 
 أما التعامل مع الأسرار فدقيق: لا يطلب أو يطبع المفاتيح الخاصة أو كلمات المرور أو الرموز في المحادثة، ويُدخل المستخدم كلمة المرور مباشرة في موجّه الطرفية، وتُستخدم عناصر نائبة مثل `<DB_PASSWORD>`.
 
-تُنظَّم إجابات الوكيل وفق مستويات مخاطرة واضحة: 🔍 فحص (آمن للقراءة فقط)، ✅ إصلاح آمن، ⚠️ خطر يتطلّب تأكيداً، ↩️ تراجع. وفي الحوادث يتّبع خمس خطوات ثابتة: جمع الأدلة، التشخيص، إيقاف النزيف بأصغر إجراء آمن، الإصلاح الدائم، ثم مراجعة ما بعد الحادث. كما يتحقق من بيانات مثل أسعار AWS وحدودها والثغرات الأمنية عبر البحث على الويب بدلاً من الاعتماد على الذاكرة.
+تُنظَّم إجابات الوكيل وفق مستويات مخاطرة واضحة: 🔍 فحص (آمن للقراءة فقط)، ✅ إصلاح آمن، ⚠️ خطر يتطلّب تأكيداً، ↩️ تراجع. وفي الحوادث يتّبع خمس خطوات ثابتة: جمع الأدلة، التشخيص، إيقاف النزيف بأصغر إجراء آمن، الإصلاح الدائم، ثم مراجعة ما بعد الحادث. كما يُصنَّف كل إجراء يمسّ الإنتاج حسب درجة الخطورة، ويرافق كل توصية على AWS تقدير للتكلفة، ويتحقق الوكيل من بيانات مثل الأسعار والثغرات الأمنية عبر البحث على الويب بدلاً من الاعتماد على الذاكرة.
 
 ---
 
-[Documentation Index](../README.md) · [All Agents](../AGENTS.md)
+[Documentation Index](../README.md) · [All Agents](../AGENTS.md) · [Agent Matrix](../AGENTS-MATRIX.md)

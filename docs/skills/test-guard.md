@@ -111,9 +111,11 @@ to comply with the Nine Rules from the start.
 
 ## Related Agents
 
+- [qa-lead-agent](../agents/qa-lead-agent.md) — the primary partner: the QA Lead owns
+  test/regression planning and the release verdict, and applies `test-guard` to enforce
+  test-code quality as part of that work.
 - [code-reviewer-agent](../agents/code-reviewer-agent.md) — the general code-review
-  counterpart. `test-guard` effectively stands in for the missing qa-lead-agent, acting as
-  the dedicated test-quality reviewer.
+  counterpart; `test-guard` is the dedicated test-quality reviewer alongside it.
 - [flutter-lead-agent](../agents/flutter-lead-agent.md) — pairs with this skill when
   reviewing Dart/Flutter test changes alongside Flutter feature work.
 

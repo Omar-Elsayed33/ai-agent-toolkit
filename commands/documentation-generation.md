@@ -168,7 +168,7 @@ any `TODO: verify` items, files created versus updated, and any docs-vs-code mis
 
 ```text
 documentation-generation: Create README.md and the full docs/ tree for ai-agent-toolkit.
-Document all 10 agents and all skills, every install mode (Claude/Codex/Cursor/generic,
+Document all 11 agents and all skills, every install mode (Claude/Codex/Cursor/generic,
 global and project), and the Graphify / Obsidian Wiki / Compound Engineering integrations.
 Bilingual: English and Arabic. Verify everything against the repo and report any drift.
 ```

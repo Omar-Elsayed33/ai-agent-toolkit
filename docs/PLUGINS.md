@@ -86,7 +86,7 @@ Inside Claude Code:
 
 This toolkit's own agents are also installable as Claude Code plugin marketplaces
 by third parties (e.g. VoltAgent's awesome-claude-code-subagents). Those are out
-of scope here; this repository is the source of truth for the toolkit's 10 agents
+of scope here; this repository is the source of truth for the toolkit's 11 agents
 and 10 commands. Always verify third-party install commands against their upstream
 repositories.
 

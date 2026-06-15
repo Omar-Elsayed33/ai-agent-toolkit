@@ -46,6 +46,10 @@ Route implementation to the owning agent (see Safety Rules).
   offline-first/sync correctness, and secrets in client bundles.
 - **ai-architect-agent** *(optional)* — for AI/LLM changes: prompt-injection surface, tool
   permission scope, and data exfiltration via tools.
+- **qa-lead-agent** *(optional)* — QA/test-quality owner: derives a test plan from intent,
+  validates acceptance-criteria coverage, and reviews whether tests meaningfully cover
+  edge/failure/offline/tenant paths. Pairs with the **test-guard** skill on the test-coverage
+  pass. Plans and validates quality; does not own production code or the approval verdict.
 
 ## Skills Used
 
@@ -53,19 +57,14 @@ Route implementation to the owning agent (see Safety Rules).
   code: Clean Code, SOLID, DRY, KISS, YAGNI, and LLM-specific failure modes (naming,
   function size, separation of concerns, duplicated logic, dead code, comment quality).
 - [`test-guard`](../skills/test-guard.md) *(optional)* — review of any changed or added **test** code (meaningful
-  assertions, edge/failure coverage, no test bloat). Use this in place of a dedicated QA
-  agent — see "Required but missing".
+  assertions, edge/failure coverage, no test bloat). Pairs with the **qa-lead-agent** on the
+  test-coverage pass.
 - [`tdd`](../skills/tdd.md) *(optional)* — when the review reveals missing tests and the owner wants to
   drive the fix test-first (red-green-refactor). Implementation is delegated, not done here.
 
 ## Required but missing
 
-- **qa-lead-agent** — not part of this toolkit. For test-quality review, use the
-  **test-guard** skill (and **tdd** when fixes are driven test-first) together with the
-  **code-reviewer-agent**, which already checks that tests exist, are meaningful, and cover
-  edge/failure paths.
-
-All other referenced agents and skills exist in this toolkit.
+None — all referenced agents and skills exist in this toolkit.
 
 ## Required Inputs
 
@@ -125,9 +124,11 @@ All other referenced agents and skills exist in this toolkit.
     code; comments that explain bad code instead of fixing it; missing comments for complex
     logic; excessive/noise comments; commented-out code; TODO/FIXME without owner, date, or
     context; and **sensitive data (secrets, tokens, internal URLs) inside comments**.
-11. **Review test coverage** — *code-reviewer-agent* + **test-guard skill** (optional).
+11. **Review test coverage** — *qa-lead-agent* + **test-guard skill** (optional).
     Confirm tests exist, assert meaningful behavior (not trivia), and cover edge/failure
-    paths; list concrete gaps. (qa-lead-agent is missing — use test-guard/tdd; see above.)
+    paths; validate acceptance-criteria coverage and list concrete gaps. The code-reviewer-agent
+    folds these findings into the verdict; qa-lead-agent owns the test-quality assessment, not
+    the approval status.
 12. **Stack-specific deep passes** *(as applicable)* — **odoo-architect-agent** (record
     rules, `sudo()`, multi-company), **flutter-lead-agent** (offline/sync, client-side
     secrets), **ai-architect-agent** (prompt injection, tool scope).

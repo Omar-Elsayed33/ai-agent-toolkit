@@ -2,7 +2,7 @@
 
 [← Documentation index](README.md) · [Agents](AGENTS.md) · [Commands](COMMANDS.md) · [Plugins](PLUGINS.md)
 
-This guide covers installing the AI Agent Toolkit (10 agents, 10 commands,
+This guide covers installing the AI Agent Toolkit (11 agents, 10 commands,
 templates) and its optional integrations into **Claude Code, Codex, Cursor, and
 generic AI environments**, at **global** or **project** scope.
 
@@ -103,7 +103,7 @@ Under each root the layout is:
 
 ```
 <root>/
-├── agents/             # the 10 agent definitions (core)
+├── agents/             # the 11 agent definitions (core)
 ├── commands/           # the 10 command files (Claude Code: slash commands)
 ├── templates/          # command-template, agent-template
 ├── skills/             # only if a skills/ dir is bundled (optional)

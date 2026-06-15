@@ -10,7 +10,8 @@ Code, Codex, Cursor, and generic AI environments.
 
 | Document | What's inside |
 | -------- | ------------- |
-| [AGENTS.md](AGENTS.md) | All 10 agents — purpose, responsibilities, decision framework, when (not) to use, inputs/outputs, examples, related agents/skills (EN + AR) |
+| [AGENTS.md](AGENTS.md) | All 11 agents — purpose, responsibilities, decision framework, when (not) to use, inputs/outputs, examples, related agents/skills (EN + AR) |
+| [AGENTS-MATRIX.md](AGENTS-MATRIX.md) | Agent roster + ownership, delegation, and escalation matrices for all 11 agents |
 | [SKILLS.md](SKILLS.md) | Companion skills reference and how they pair with the agents/commands (EN + AR) |
 | [COMMANDS.md](COMMANDS.md) | The 10 commands — command table, how commands work, parameters, examples |
 | [INSTALLATION.md](INSTALLATION.md) | Global & project install for Claude Code / Codex / Cursor / generic; integrations; troubleshooting (EN + AR) |
@@ -31,6 +32,7 @@ Code, Codex, Cursor, and generic AI environments.
 | Security Architect | [agents/security-architect-agent.md](agents/security-architect-agent.md) |
 | Technical Writer | [agents/technical-writer-agent.md](agents/technical-writer-agent.md) |
 | Code Reviewer | [agents/code-reviewer-agent.md](agents/code-reviewer-agent.md) |
+| QA Lead | [agents/qa-lead-agent.md](agents/qa-lead-agent.md) |
 
 ## Skills (one page each, EN + AR)
 

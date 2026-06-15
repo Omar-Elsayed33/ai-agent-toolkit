@@ -1,14 +1,15 @@
 # AI Agent Toolkit
 
-> A portable, vendor-neutral toolkit of **10 senior-engineering AI agents**, **9
+> A portable, vendor-neutral toolkit of **11 senior-engineering AI agents**, **9
 > bundled skills**, **10 orchestrated commands**, reusable templates, cross-platform
 > installers, and optional knowledge integrations — for **Claude Code, Codex,
 > Cursor, and generic AI environments**.
 
 The agents form a complete enterprise engineering **"virtual team"** — Product,
-CTO, AI, Database, DevOps, Flutter, Odoo, Security, Technical Writer, and an
-independent Code Reviewer — tuned for **multi-tenant SaaS, Odoo ERP, Flutter POS,
-AWS infrastructure, and AI systems**. Every agent is evidence-driven, verifies
+CTO, AI, Database, DevOps, Flutter, Odoo, Security, Technical Writer, an
+independent Code Reviewer, and a QA Lead — tuned for **multi-tenant SaaS, Odoo ERP,
+Flutter POS, AWS infrastructure, and AI systems**. Their ownership, delegation, and
+escalation boundaries are mapped in **[docs/AGENTS-MATRIX.md](docs/AGENTS-MATRIX.md)**. Every agent is evidence-driven, verifies
 facts instead of guessing, and respects explicit ownership, delegation, and
 escalation boundaries.
 
@@ -59,7 +60,7 @@ consistently across AI coding tools.
 
 ### Features
 
-- 🤝 **10 senior agents** with clear ownership and delegation boundaries.
+- 🤝 **11 senior agents** with clear ownership and delegation boundaries (see [the matrix](docs/AGENTS-MATRIX.md)).
 - 🧠 **9 bundled skills** — review guards (`clean-code-guard`, `test-guard`,
   `docs-guard`) and workflow skills (`tdd`, `triage`, `to-prd`, `to-issues`,
   `prototype`, `graphify`).
@@ -109,8 +110,9 @@ Compound Engineering. Full guide: **[docs/INSTALLATION.md](docs/INSTALLATION.md)
 | [Security Architect](docs/agents/security-architect-agent.md) | Reviews, threat modeling, tenant isolation, audits — **defensive/advisory** | App / cloud / Odoo / Flutter / API security |
 | [Technical Writer](docs/agents/technical-writer-agent.md) | Accurate docs, drift detection — verifies every claim against source | API/architecture/deploy/runbook/user docs |
 | [Code Reviewer](docs/agents/code-reviewer-agent.md) | Independent quality gate; verdict Approved / Approved With Changes / Rejected — **review-only** | Cross-stack enterprise code review |
+| [QA Lead](docs/agents/qa-lead-agent.md) | Test/regression/UAT planning, test cases, acceptance-criteria validation, release-readiness verdict — **plans & validates, doesn't ship** | QA across SaaS / Odoo / Flutter-POS / AWS / AI |
 
-Full details (EN + AR): **[docs/AGENTS.md](docs/AGENTS.md)**.
+Full details (EN + AR): **[docs/AGENTS.md](docs/AGENTS.md)** · ownership/delegation map: **[docs/AGENTS-MATRIX.md](docs/AGENTS-MATRIX.md)**.
 
 ## 4. Skills Library
 
@@ -253,7 +255,8 @@ read-only diagnostics first, tiered commands, rollback plan.
 ## 9. Documentation index
 
 - **[docs/README.md](docs/README.md)** — full documentation index
-- **[docs/AGENTS.md](docs/AGENTS.md)** — all 10 agents (EN + AR)
+- **[docs/AGENTS.md](docs/AGENTS.md)** — all 11 agents (EN + AR)
+- **[docs/AGENTS-MATRIX.md](docs/AGENTS-MATRIX.md)** — agent ownership / delegation / escalation matrices
 - **[docs/SKILLS.md](docs/SKILLS.md)** — all 9 skills (EN + AR) · pages in [docs/skills/](docs/skills/)
 - **[docs/COMMANDS.md](docs/COMMANDS.md)** — command reference · pages in [docs/commands/](docs/commands/)
 - **[docs/INSTALLATION.md](docs/INSTALLATION.md)** — installation (EN + AR)
@@ -266,7 +269,7 @@ read-only diagnostics first, tiered commands, rollback plan.
 ```text
 ai-agent-toolkit/
 ├── README.md                  install.sh   install.ps1   .env.example   .gitignore
-├── agents/                    # 10 agent definitions (core)
+├── agents/                    # 11 agent definitions (core)
 ├── skills/                    # 9 bundled skills (clean-code-guard, test-guard, …)
 ├── commands/                  # 10 reusable orchestration commands
 ├── templates/                 # command-template, agent-template

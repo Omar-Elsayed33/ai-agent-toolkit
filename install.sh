@@ -55,7 +55,9 @@ FORCE=0
 DRY_RUN=0
 USE_COLOR=1
 TS="$(date +%Y%m%d-%H%M%S)"
-BACKUP_DIR="$REPO_ROOT/.ai-agent-toolkit-backup-$TS"
+# Backups live under the user's home, never in the repo or the install target,
+# so installer runs never litter a cloned repo.
+BACKUP_DIR="$HOME/.ai-agent-toolkit/backups/$TS"
 
 # --- Summary accumulators ----------------------------------------------------
 declare -a SUM_INSTALLED=()

@@ -124,17 +124,18 @@ Code Reviewer → QA → Documentation**. This is the workflow the
 [full-feature-review](commands/full-feature-review.md) command chains as seven ordered
 stages, where each stage receives the prior stage's output as context.
 
-> **There is no `qa-lead-agent` in this toolkit.** The **QA step is performed by the
-> code-reviewer-agent combined with the test-guard skill** (and the tdd skill when tests
-> are written first). The `full-feature-review` command states this explicitly under
-> "Required but missing" and at stage 5.
+> **The QA step is owned by the [`qa-lead-agent`](agents/qa-lead-agent.md)** — it derives
+> the test plan and regression scope from the acceptance criteria, validates coverage, and
+> renders the release-readiness verdict (Ready For Release / Ready With Conditions / Not
+> Ready). It applies the **test-guard** skill (and **tdd** when tests are written first) and
+> routes any code-quality concerns to the `code-reviewer-agent`.
 
 ```mermaid
 flowchart LR
     PM[product-manager-agent<br/>requirements + acceptance criteria] --> CTO[cto-agent<br/>architecture + ranked risks]
     CTO --> SPEC[ONE stack specialist<br/>odoo / flutter / devops / db / ai]
     SPEC --> SEC[security-architect-agent<br/>threat model + mitigation]
-    SEC --> QA[QA: code-reviewer-agent + test-guard<br/>tdd if tests-first]
+    SEC --> QA[QA: qa-lead-agent + test-guard<br/>tdd if tests-first]
     QA --> CR[code-reviewer-agent + clean-code-guard<br/>verdict]
     CR --> DOC[technical-writer-agent + docs-guard<br/>doc plan]
     DOC --> VERDICT([Consolidated verdict:<br/>Approved / Approved With Changes / Rejected])
@@ -153,8 +154,8 @@ flowchart LR
 4. **Security** (`security-architect-agent`) — security review and lightweight threat model
    (authN/Z, tenant isolation, injection, secrets, encryption, dependency/supply-chain,
    PII/residency); for a deeper pass, also run `/security-review`.
-5. **QA** (`code-reviewer-agent` + **test-guard**; **tdd** if writing tests first — the
-   missing `qa-lead-agent` role) — derive a test plan from the acceptance criteria, a
+5. **QA** (`qa-lead-agent` + **test-guard**; **tdd** if writing tests first) — derive a
+   test plan from the acceptance criteria, a
    regression checklist, and review existing tests for meaningful, non-brittle coverage.
 6. **Code Reviewer** (`code-reviewer-agent` + **clean-code-guard**) — independent code
    review with severity-rated findings (`path:line`) and a per-stage approval status.

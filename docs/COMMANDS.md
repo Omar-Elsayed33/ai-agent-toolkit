@@ -30,8 +30,9 @@ Because the agent and skill names are the same everywhere, the *same* command fi
 produces the *same* workflow across tools — only the invocation mechanism differs.
 
 > **Accuracy note.** Some workflows reference roles that are **not** part of this
-> toolkit (e.g. `qa-lead-agent`, `aws-cost-optimizer-agent`, `business-analyst-agent`,
-> and skills like `multi-tenant-saas`, `secret-scan`, `regression-checklist`).
+> toolkit (e.g. `aws-cost-optimizer-agent`, `business-analyst-agent`, and skills like
+> `multi-tenant-saas`, `secret-scan`, `regression-checklist`). The `qa-lead-agent` now
+> **exists** and owns the QA/release-readiness role directly.
 > Every command lists these under a **"Required but missing"** section with the
 > real alternative used instead (usually an existing agent + the `test-guard` /
 > `clean-code-guard` / `docs-guard` skills or a built-in `/code-review`,
@@ -42,15 +43,15 @@ produces the *same* workflow across tools — only the invocation mechanism diff
 | Command | Purpose | Agents | Skills Used | Output |
 | ------- | ------- | ------ | ----------- | ------ |
 | [code-review](commands/code-review.md) | Strict code + comment review of a diff | `code-reviewer-agent` (+ `security-architect-agent`, `database-architect-agent`, `odoo-architect-agent`, `flutter-lead-agent`, `ai-architect-agent`) | [clean-code-guard](skills/clean-code-guard.md), [test-guard](skills/test-guard.md) | Findings by severity, comment review, approval status |
-| [full-feature-review](commands/full-feature-review.md) | Multi-agent review of a feature | `product-manager-agent` → `cto-agent` → specialist → `security-architect-agent` → `code-reviewer-agent` → `technical-writer-agent` | [clean-code-guard](skills/clean-code-guard.md), [test-guard](skills/test-guard.md), [docs-guard](skills/docs-guard.md) | Feature review report, risks, test & doc plans, approval |
+| [full-feature-review](commands/full-feature-review.md) | Multi-agent review of a feature | `product-manager-agent` → `cto-agent` → specialist → `security-architect-agent` → `qa-lead-agent` → `code-reviewer-agent` → `technical-writer-agent` | [clean-code-guard](skills/clean-code-guard.md), [test-guard](skills/test-guard.md), [docs-guard](skills/docs-guard.md) | Feature review report, risks, test & doc plans, approval |
 | [architecture-review](commands/architecture-review.md) | Review system/design architecture | `cto-agent`, `security-architect-agent`, `database-architect-agent`, `devops-agent` (+ specialists) | — (agent-driven; optionally [graphify](skills/graphify.md)) | Decision, ADR draft, risk matrix, cost, recommendation |
 | [project-html-report](commands/project-html-report.md) | Inspect repo → self-contained HTML report | `technical-writer-agent`, `cto-agent`, `product-manager-agent`, `security-architect-agent`, `database-architect-agent` | [docs-guard](skills/docs-guard.md), [graphify](skills/graphify.md) (optional) | `docs/generated/project-report.html` (EN + AR) |
 | [documentation-generation](commands/documentation-generation.md) | Generate/update all docs | `technical-writer-agent`, `cto-agent`, `product-manager-agent` | [docs-guard](skills/docs-guard.md) | README + `docs/**` updated (EN + AR) |
 | [devops-investigation](commands/devops-investigation.md) | Safe production/server investigation | `devops-agent` (+ `security-architect-agent`, `database-architect-agent`, `cto-agent`) | [graphify](skills/graphify.md) (optional) | Diagnosis, tiered commands, rollback plan |
-| [odoo-module-review](commands/odoo-module-review.md) | Review an Odoo module | `odoo-architect-agent`, `database-architect-agent`, `security-architect-agent`, `code-reviewer-agent` | [clean-code-guard](skills/clean-code-guard.md) | Business/technical flow, security, performance, migration, approval |
-| [flutter-feature-review](commands/flutter-feature-review.md) | Review a Flutter feature/app | `flutter-lead-agent`, `code-reviewer-agent`, `security-architect-agent` | [clean-code-guard](skills/clean-code-guard.md), [test-guard](skills/test-guard.md) | Flutter review report, risks, test plan, approval |
+| [odoo-module-review](commands/odoo-module-review.md) | Review an Odoo module | `odoo-architect-agent`, `database-architect-agent`, `security-architect-agent`, `code-reviewer-agent`, `qa-lead-agent` | [clean-code-guard](skills/clean-code-guard.md) | Business/technical flow, security, performance, migration, approval |
+| [flutter-feature-review](commands/flutter-feature-review.md) | Review a Flutter feature/app | `flutter-lead-agent`, `code-reviewer-agent`, `security-architect-agent`, `qa-lead-agent` | [clean-code-guard](skills/clean-code-guard.md), [test-guard](skills/test-guard.md) | Flutter review report, risks, test plan, approval |
 | [security-audit](commands/security-audit.md) | Full security audit | `security-architect-agent`, `devops-agent`, `database-architect-agent`, `code-reviewer-agent` (+ specialists) | [clean-code-guard](skills/clean-code-guard.md) + built-in `/security-review` | Audit report, risk matrix, mitigation plan, hardening checklist |
-| [release-readiness](commands/release-readiness.md) | Go/no-go release decision | `code-reviewer-agent`, `security-architect-agent`, `devops-agent`, `product-manager-agent`, `cto-agent` | [clean-code-guard](skills/clean-code-guard.md), [test-guard](skills/test-guard.md) + built-in `/security-review` | Readiness report, blockers, rollback; status: Ready / Ready With Conditions / Not Ready |
+| [release-readiness](commands/release-readiness.md) | Go/no-go release decision | `qa-lead-agent` (leads verdict), `code-reviewer-agent`, `security-architect-agent`, `devops-agent`, `product-manager-agent`, `cto-agent` | [clean-code-guard](skills/clean-code-guard.md), [test-guard](skills/test-guard.md) + built-in `/security-review` | Readiness report, blockers, rollback; status: Ready / Ready With Conditions / Not Ready |
 
 ## Parameters & expected output
 

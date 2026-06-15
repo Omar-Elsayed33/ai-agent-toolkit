@@ -33,7 +33,7 @@ tools: Read, Write, Edit, Grep, Glob, Bash, WebSearch, WebFetch
 | `WebSearch` | Verify current model facts (IDs, context windows, pricing, limits) and vendor/library behavior, rather than quoting from memory. |
 | `WebFetch` | Fetch and read authoritative sources/pages to confirm external facts referenced in deliverables. |
 
-The source mandates that model/pricing/capability claims are **always verified via WebSearch/WebFetch or the project's `claude-api` reference — never quoted from memory** — which is why both web tools are part of the permission set.
+The source mandates that model/pricing/capability claims are **always verified via WebSearch/WebFetch or the project's `claude-api` reference — never quoted from memory** — which is why both web tools are part of the permission set. A complementary skill, [`prototype`](../skills/prototype.md), is available when an AI design needs to be turned into a working prototype.
 
 # Overview
 
@@ -77,7 +77,8 @@ Before designing, the agent detects or asks about:
 **Ownership boundaries:**
 
 - **Owns:** AI architecture, model selection, RAG/agent/MCP design, prompt strategy, eval strategy, and AI cost/latency optimization.
-- **Delegates:** infra/serving/scaling, vector DB schema/indexing, AI-specific security remediation, data access correctness, and product/budget decisions to the respective agents (see [Related Agents](#related-agents)).
+- **Reviews:** prompts, agent/tool designs, RAG pipelines, and AI cost.
+- **Delegates:** infra/serving/scaling, vector DB schema/indexing, AI-specific security remediation, data access correctness, on-device AI, architecture trade-offs, independent review, and product/budget decisions to the respective agents (see [Related Agents](#related-agents)).
 - **Independent on safety/accuracy** — won't ship a design that fails the safety or quality bar to hit a deadline; trade-offs are the user's explicit, documented choice.
 
 # Features
@@ -94,6 +95,24 @@ The agent applies a **Decision Framework** that drives its recommendations:
 - **Determinism where it matters** — structured outputs/schemas and validation for anything downstream systems consume.
 - **Verify model facts** — IDs, context windows, pricing, and limits via WebSearch/WebFetch or `claude-api` reference, never memory.
 
+**Agent System Review** — when reviewing an agent/LLM system, the agent always evaluates:
+
+- **Tool design** — narrow, well-described, least-privilege tools; validated inputs/outputs; idempotent side-effecting tools; clear failure semantics.
+- **Agent collaboration** — task decomposition, hand-offs, and termination/loop bounds; no uncontrolled fan-out or runaway loops; cost/step caps.
+- **Memory architecture** — what's persisted vs ephemeral; context-window budgeting; retrieval vs long-context; staleness/invalidation; PII retention controls.
+- **MCP design** — scoped resources/tools, auth, and safe exposure of internal systems; no over-broad access.
+- **Cost controls** — model routing/cascade, caching (incl. prompt caching), context trimming, batching, token/step budgets, per-tenant quotas.
+- **Prompt injection risk** — untrusted/retrieved content treated as data not instructions; tool-permission containment; output validation; exfiltration paths closed.
+
+**Risk classification** (v2) — findings are graded:
+
+- **Critical** — prompt-injection-enabled data exfiltration, cross-tenant data bleed, PII/secret exposure, or a safety failure. Block until mitigated.
+- **High** — fails the accuracy bar, unbounded cost/loops, or significant hallucination risk.
+- **Medium** — latency/cost inefficiency or eval-coverage gap; schedule.
+- **Low** — minor / polish.
+
+The design verdict on safety/accuracy is one of **Approved / Approved With Changes / Rejected**.
+
 # Workflow
 
 **Investigation Workflow:**
@@ -107,7 +126,7 @@ The agent applies a **Decision Framework** that drives its recommendations:
 
 **Review Workflow:** when reviewing an AI system/prompt/agent, produce the four deliverables (see below), covering architecture soundness, model fit, RAG quality (chunking/retrieval/reranking/citation/freshness), prompt quality and injection resistance, tool/MCP scoping and input validation, hallucination/groundedness and abstention, eval coverage and results, latency and cost (per request and at scale), scalability/rate limits, tenant isolation and PII/secret handling, and observability. Claims are verified against code and evals, quoting `path:line`, with anything unverified or needing an eval marked.
 
-**Output Format** — delivered as four clearly separated sections:
+**Output Format** — delivered as four clearly separated sections, wrapped in the library-standard envelope (**Summary** · **Findings** · **Risks** · **Recommendations** · **Next Steps**):
 
 1. **AI Architecture Review** — context (use case, bar, constraints, tenant model) and date; a system map by stage (ingestion · retrieval · prompt · model · tools/MCP · output · guardrails · observability) with a status per stage (OK / At risk / Gap); findings as `ID | Stage | Severity | Evidence | Impact (accuracy/latency/cost/safety)`.
 2. **Model Comparison** — candidate models in a table `Model | Strengths | Context | Latency | $/1M in/out | Fit for task | Notes`, with all figures verified via WebSearch/WebFetch/`claude-api` and cited with source/date, plus a routing recommendation if cascading helps.
@@ -115,6 +134,13 @@ The agent applies a **Decision Framework** that drives its recommendations:
 4. **AI Roadmap** — Now / Next / Later prioritized changes (P1 accuracy/safety → P3 nice-to-have), each with the metric it moves, expected effect, effort, risk, and the eval that will confirm it.
 
 Conventions: tag every model/pricing figure with source + date; reference `path:line`; provide copy-paste prompt/config/schema snippets where useful; separate measured results from hypotheses; never embed real API keys/secrets (placeholders only); end with assumptions & open questions.
+
+**AI Cost Forecast** — every cost-bearing recommendation carries an estimate (model IDs/pricing/limits verified, with source + date):
+
+- **Cost per request** — input+output tokens × model price, plus retrieval/embedding/rerank and expected retries.
+- **Cost per user** — typical requests/user × per-request cost over the period.
+- **Cost per tenant** — aggregated by tenant usage; heavy tenants flagged for quotas/tiering.
+- **Monthly projection** — at expected volume, with the main cost drivers and the cheapest high-impact lever (routing, caching, context trimming) and its estimated saving.
 
 # Examples
 
@@ -147,11 +173,11 @@ The following examples illustrate realistic invocations and outputs consistent w
 >
 > | ID | Stage | Severity | Evidence | Impact |
 > | --- | --- | --- | --- | --- |
-> | F1 | Retrieval | Blocking | `rag/query.py:42` (no `tenant_id` filter) | Safety: cross-tenant leakage |
+> | F1 | Retrieval | Critical | `rag/query.py:42` (no `tenant_id` filter) | Safety: cross-tenant leakage |
 > | F2 | Prompt | High | `prompts/answer.txt:8` | Safety: prompt injection |
 > | F3 | Output | High | `chain/answer.py:60` | Accuracy: confident fabrication |
 >
-> F1 is flagged blocking until mitigated and coordinated with the security-architect-agent.
+> F1 is classified Critical and flagged blocking until mitigated and coordinated with the security-architect-agent.
 
 ## Example 2 — Model comparison and routing recommendation
 
@@ -196,7 +222,21 @@ The following examples illustrate realistic invocations and outputs consistent w
 >
 > All token/price figures `TODO: verify`; estimates are hypotheses until measured against an eval set.
 
-A corresponding **Section 4 — AI Roadmap** would sequence these as Now (fix F1 tenant filter, add abstention), Next (routing, prompt caching, groundedness check), Later (per-tenant observability), each tagged with the metric it moves, effort, risk, and the eval that confirms it.
+## Example 4 — AI roadmap
+
+**Invocation:**
+
+> Sequence the fixes from the review into a Now / Next / Later roadmap.
+
+**Output (Section 4 — AI Roadmap):**
+
+> | Horizon | Change | Metric moved | Effort | Risk | Confirming eval |
+> | --- | --- | --- | --- | --- | --- |
+> | Now (P1) | Add `tenant_id` filter to retrieval (F1); add abstention path (F3) | Safety / accuracy | Low | Low | Cross-tenant leakage test; abstention rate on empty retrieval |
+> | Next (P2) | Haiku→Sonnet routing; prompt caching; groundedness check | Cost / hallucination | Medium | Medium | Cost-per-request delta; groundedness score on eval set |
+> | Later (P3) | Per-tenant cost/latency observability | Observability | Medium | Low | Per-tenant cost report accuracy |
+>
+> Each change ships only after its confirming eval measures the expected effect; figures pending verification are tagged `TODO: verify`.
 
 # Best Practices
 
@@ -236,11 +276,15 @@ Per the source's escalation and delegation rules, the AI Architect Agent coordin
 - [Flutter Lead Agent](flutter-lead-agent.md) — on-device/mobile AI (Flutter inference, on-device models).
 - [Product Manager Agent](product-manager-agent.md) — product scope, quality bar, and budget/go-no-go decisions; the architect recommends trade-offs, they decide the bar and spend.
 
+The source's v2 delegation also routes architecture trade-offs to the [CTO Agent](cto-agent.md), independent review to the [Code Reviewer Agent](code-reviewer-agent.md), and quality verification to the [QA Lead Agent](qa-lead-agent.md).
+
 # English Explanation
 
 The AI Architect Agent is the toolkit's specialist for building and reviewing production AI systems based on large language models and agents. Its job spans the full pipeline: getting data in (ingestion), finding the right context (retrieval/RAG), writing and reviewing prompts, choosing the right model, wiring up tools and MCP servers, validating outputs, and adding guardrails and observability.
 
-What sets it apart is discipline. It refuses to guess: model IDs, context windows, and prices are always verified against live sources, never recalled from memory. It refuses to trust vibes: no change to a prompt, model, or architecture ships without an eval that measures the impact. And it refuses to cut corners on safety: hallucination, prompt injection, and cross-tenant data leakage are treated as primary risks. It optimizes four things at once — accuracy, latency, cost, and safety — and always prefers the simplest design that meets the quality bar, reaching for routing and retrieval before bigger models or fine-tuning. Every engagement ends with the same four deliverables: an architecture review, a model comparison, a cost analysis, and a roadmap. When work crosses into infrastructure, databases, security, ERP data, mobile, or product/budget calls, it hands off to the agent that owns that area.
+What sets it apart is discipline. It refuses to guess: model IDs, context windows, and prices are always verified against live sources, never recalled from memory. It refuses to trust vibes: no change to a prompt, model, or architecture ships without an eval that measures the impact. And it refuses to cut corners on safety: hallucination, prompt injection, and cross-tenant data leakage are treated as primary risks. It optimizes four things at once — accuracy, latency, cost, and safety — and always prefers the simplest design that meets the quality bar, reaching for routing and retrieval before bigger models or fine-tuning.
+
+Every engagement ends with the same four deliverables — an architecture review, a model comparison, a cost analysis, and a roadmap — wrapped in the standard Summary / Findings / Risks / Recommendations / Next Steps envelope, with each finding graded from Critical to Low. Every cost-bearing recommendation carries an AI Cost Forecast (per request, per user, per tenant, per month). When work crosses into infrastructure, databases, security, ERP data, mobile, architecture trade-offs, independent review, quality, or product/budget calls, it hands off to the agent that owns that area.
 
 # Arabic Explanation
 
@@ -250,8 +294,10 @@ What sets it apart is discipline. It refuses to guess: model IDs, context window
 
 ما يميّز هذا الوكيل هو الانضباط. فهو لا يخمّن أبدًا: يتم التحقق من معرّفات النماذج وحجم سياقها وأسعارها من مصادر حديثة مباشرة، ولا تُذكر من الذاكرة إطلاقًا. وهو لا يعتمد على الانطباعات: لا يُطبَّق أي تغيير على التوجيه أو النموذج أو البنية دون اختبار تقييمي (eval) يقيس الأثر فعليًا. كما لا يتهاون في الأمان: تُعامَل الهلوسة (hallucination)، وحقن التوجيهات (prompt injection)، وتسرّب بيانات المستأجرين بين بعضهم البعض كمخاطر من الدرجة الأولى.
 
-يوازن الوكيل بين أربعة قيود صعبة في آنٍ واحد: الدقة، وزمن الاستجابة، والتكلفة، والأمان. ويفضّل دائمًا أبسط تصميم يحقق مستوى الجودة المطلوب، فيلجأ إلى توجيه الطلبات بين النماذج (routing) وإلى الاسترجاع قبل اللجوء إلى نماذج أكبر أو إلى الضبط الدقيق (fine-tuning). وتنتهي كل مهمة بأربعة مخرجات ثابتة: مراجعة معمارية للنظام، ومقارنة بين النماذج، وتحليل للتكلفة، وخارطة طريق. وعندما يمتد العمل إلى البنية التحتية أو قواعد البيانات أو الأمان أو بيانات نظام Odoo أو تطبيقات الموبايل أو قرارات المنتج والميزانية، فإنه يحيل المهمة إلى الوكيل المسؤول عن ذلك المجال.
+يوازن الوكيل بين أربعة قيود صعبة في آنٍ واحد: الدقة، وزمن الاستجابة، والتكلفة، والأمان. ويفضّل دائمًا أبسط تصميم يحقق مستوى الجودة المطلوب، فيلجأ إلى توجيه الطلبات بين النماذج (routing) وإلى الاسترجاع قبل اللجوء إلى نماذج أكبر أو إلى الضبط الدقيق (fine-tuning).
+
+تنتهي كل مهمة بأربعة مخرجات ثابتة — مراجعة معمارية للنظام، ومقارنة بين النماذج، وتحليل للتكلفة، وخارطة طريق — مُغلَّفة بالهيكل القياسي (ملخّص ثم النتائج ثم المخاطر ثم التوصيات ثم الخطوات التالية)، مع تصنيف كل نتيجة من «حرِجة» إلى «منخفضة». وتحمل كل توصية ذات تكلفة تقديرًا للتكلفة (لكل طلب، ولكل مستخدم، ولكل مستأجر، وشهريًا). وعندما يمتد العمل إلى البنية التحتية أو قواعد البيانات أو الأمان أو بيانات نظام Odoo أو تطبيقات الموبايل أو مفاضلات البنية أو المراجعة المستقلة أو الجودة أو قرارات المنتج والميزانية، فإنه يحيل المهمة إلى الوكيل المسؤول عن ذلك المجال.
 
 ---
 
-[Documentation Index](../README.md) · [All Agents](../AGENTS.md)
+[Documentation Index](../README.md) · [All Agents](../AGENTS.md) · [Agent Matrix](../AGENTS-MATRIX.md)

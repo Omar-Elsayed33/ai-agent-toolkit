@@ -18,7 +18,8 @@ Do not use this for a quick single-file code review (use `/code-review`) or a st
 - **odoo-architect-agent** (lead) — establishes the Odoo version/edition first, then analyzes the manifest, dependency graph (direct + transitive), models (`_inherit`/`_inherits`/MRO, fields, computes, constraints), views and view inheritance, controllers (auth/CSRF), security (access rights, record rules, `sudo`, multi-company), ORM performance, and migration/upgrade risk. Owns the business + technical flow and tags every version-sensitive finding.
 - **database-architect-agent** — reviews the schema impact behind the ORM: stored-field columns, indexes, constraints, query plans, locking, partitioning/volume concerns, and multi-tenant/multi-company isolation at the data layer. Coordinates with the odoo-architect-agent on ORM-owned schema.
 - **security-architect-agent** — deeper security review and threat model: access-rights/record-rule completeness, field-level access, `sudo()` justification, multi-company/cross-tenant leakage, controller `auth`/CSRF, and injection risk.
-- **code-reviewer-agent** — independent code review with severity-rated findings (Blocker/Major/Minor/Nit) and an approval status. Also covers the QA stage (see Required but missing).
+- **qa-lead-agent** — owns the QA stage: reviews the module's tests (`TransactionCase`/`HttpCase`/tours), derives a test plan from intended behavior and security rules, validates acceptance-criteria coverage, and flags missing edge/failure/multi-company coverage. Plans and validates quality; does not own production code or the ship decision.
+- **code-reviewer-agent** — independent code review with severity-rated findings (Blocker/Major/Minor/Nit) and an approval status.
 
 ## Skills Used
 
@@ -26,7 +27,6 @@ Do not use this for a quick single-file code review (use `/code-review`) or a st
 
 ## Required but missing
 
-- **qa-lead-agent** — does not exist in this toolkit. The QA stage is handled by **code-reviewer-agent** (which reviews tests and edge/failure coverage) combined with the **test-guard** skill and, when writing tests first, the **tdd** skill.
 - **odoo-enterprise-architecture** skill — does not exist as a skill. Enterprise vs Community architecture analysis is built into the **odoo-architect-agent** (it establishes edition up front and flags Enterprise-only dependencies). Reference the agent, not a skill.
 - **odoo-performance** skill — does not exist as a skill. Odoo ORM performance analysis (N+1, unbatched writes, stored computes, missing indexes) is built into the **odoo-architect-agent** (with the **database-architect-agent** for the underlying schema/indexes). Reference the agent, not a skill.
 
@@ -59,7 +59,7 @@ Run the stages in order. The mandatory version step gates everything else. Each 
    Output: business flow + technical flow + dependency graph + initial security/performance/migration notes.
 3. **Database review** (`database-architect-agent`) — review the schema impact behind the ORM: columns from stored fields, index coverage for searched/grouped fields, constraint/FK integrity, query plans for hot paths, locking/volume concerns, and multi-company/multi-tenant isolation at the data layer. Coordinate with the odoo-architect-agent on ORM-owned schema (do not bypass the ORM for schema it owns). Output: schema/index/integrity findings + migration safety notes.
 4. **Security review** (`security-architect-agent`) — deeper pass on the module's security model: `ir.model.access.csv` completeness, `ir.rule` record rules, field-level groups, every `sudo()` (justified and scoped?), multi-company/cross-tenant leakage, controller `auth`/CSRF, and injection (raw SQL / string-formatted input). Output: security findings + mitigation plan. (For a deeper standalone pass, also run `/security-review`.)
-5. **QA** (`code-reviewer-agent` + **test-guard**; **tdd** if writing tests first — qa-lead-agent is missing) — review the module's tests (`TransactionCase`/`HttpCase`/tours) for existence and meaningfulness, derive a test plan from the intended behavior and security rules, and flag missing edge/failure/multi-company coverage. Output: test plan + test-quality findings.
+5. **QA** (`qa-lead-agent` + **test-guard**; **tdd** if writing tests first) — review the module's tests (`TransactionCase`/`HttpCase`/tours) for existence and meaningfulness, derive a test plan from the intended behavior and security rules, validate acceptance-criteria coverage, and flag missing edge/failure/multi-company coverage. Output: test plan + test-quality findings.
 6. **Code review** (`code-reviewer-agent` + **clean-code-guard**) — independent review of the module's Python/JS/XML: correctness/edge cases, security, performance, architecture fit (idiomatic and upgrade-safe, not reinventing the framework), maintainability, dependencies, tenancy/data-safety. Severity-rate findings (Blocker/Major/Minor/Nit) with `path:line`. Output: review summary + findings + suggested improvements + approval status.
 
 After stage 6, synthesize all stages into the consolidated report and a single overall approval status.
@@ -86,7 +86,7 @@ A single consolidated **Odoo Module Review Report**. Lead with the **version and
 - **Read-only review.** Reviewing agents and analysis stages must not modify the module, run installs/migrations/deploys, or apply fixes. Implementation belongs to the owning specialist (odoo-architect-agent). The code-reviewer-agent has no Write/Edit access by design.
 - **No production database operations.** Do not run migrations, backfills, reindexing, or schema changes on live data during review. Such operations are planned by the odoo-architect/database-architect agents and executed via the **devops-agent** with a verified backup and rollback — out of scope for this review command.
 - **Ground every claim in evidence** — cite `path:line` or command output. Mark anything unverified as an open question, not a finding. Verify version-specific Odoo behavior, CVEs, or library facts via research (WebSearch/WebFetch), never from memory.
-- **Never invent agents or skills.** If a referenced capability is missing, use the mapping in "Required but missing" — never pretend a missing name (e.g. `qa-lead-agent`, an `odoo-enterprise-architecture` or `odoo-performance` skill) exists.
+- **Never invent agents or skills.** If a referenced capability is missing, use the mapping in "Required but missing" — never pretend a missing name (e.g. an `odoo-enterprise-architecture` or `odoo-performance` skill) exists.
 - **Respect the ORM boundary.** The database-architect-agent reviews schema/indexes but coordinates with the odoo-architect-agent on schema the ORM owns; do not recommend hand-editing schema the ORM should express.
 - **Independence of the verdict.** Do not soften the approval status under deadline or authorship pressure. A Blocker with no acceptable mitigation forces Rejected.
 - **Escalate one-way doors** (data-loss/accounting-integrity risk, legal/tax compliance, multi-tenant rollout blast radius, unresolved Critical security) to the human; do not silently decide.
@@ -103,13 +103,13 @@ Intent: export sales orders to CSV per company from a backend action
 PR: feature/sales-export (git diff main...feature/sales-export)
 ```
 
-Expected flow: odoo-architect-agent confirms Odoo 17 Enterprise → maps the manifest, deps, models, views, controller, and ORM/performance hotspots, tagging version-sensitive findings → database-architect-agent checks stored-field columns, indexes, and multi-company isolation at the schema level → security-architect-agent checks access rights, record rules, `sudo`, and cross-company leakage → code-reviewer-agent + test-guard build the test plan and review tests → code-reviewer-agent + clean-code-guard review the implementation → consolidated report with business flow, technical flow, dependency graph, security/performance findings, migration notes, code review, and a single approval status.
+Expected flow: odoo-architect-agent confirms Odoo 17 Enterprise → maps the manifest, deps, models, views, controller, and ORM/performance hotspots, tagging version-sensitive findings → database-architect-agent checks stored-field columns, indexes, and multi-company isolation at the schema level → security-architect-agent checks access rights, record rules, `sudo`, and cross-company leakage → qa-lead-agent + test-guard build the test plan and review tests → code-reviewer-agent + clean-code-guard review the implementation → consolidated report with business flow, technical flow, dependency graph, security/performance findings, migration notes, code review, and a single approval status.
 
 ## Platform Notes
 
 ### Claude Code
 
-Save as a slash command at `.claude/commands/odoo-module-review.md`. Invoke with `/odoo-module-review` plus the inputs. Run each stage as a sub-agent via the Agent/Task tool using the exact agent names (`odoo-architect-agent`, `database-architect-agent`, `security-architect-agent`, `code-reviewer-agent`), feeding each stage the prior outputs. Apply `clean-code-guard` (and `test-guard`/`tdd` for the QA stage) via the Skill tool at the relevant stages. Use the built-in `/security-review` for the deeper security pass.
+Save as a slash command at `.claude/commands/odoo-module-review.md`. Invoke with `/odoo-module-review` plus the inputs. Run each stage as a sub-agent via the Agent/Task tool using the exact agent names (`odoo-architect-agent`, `database-architect-agent`, `security-architect-agent`, `qa-lead-agent`, `code-reviewer-agent`), feeding each stage the prior outputs. Apply `clean-code-guard` (and `test-guard`/`tdd` for the QA stage) via the Skill tool at the relevant stages. Use the built-in `/security-review` for the deeper security pass.
 
 ### Codex
 

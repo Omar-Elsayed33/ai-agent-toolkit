@@ -1,6 +1,9 @@
-# ---------------------------------------------------------------------------
-# Secrets — NEVER commit these. Use .env.example as the template instead.
-# ---------------------------------------------------------------------------
+# =============================================================================
+# .gitignore — NOTE: git does NOT support trailing inline comments on a pattern
+# line. Every comment must be on its own line, or it becomes part of the pattern.
+# =============================================================================
+
+# --- Secrets — NEVER commit. Use .env.example as the template instead. --------
 .env
 .env.local
 .env.*.local
@@ -11,32 +14,36 @@ id_ed25519
 *.p12
 *.pfx
 
-# ---------------------------------------------------------------------------
-# Toolkit runtime / generated output
-# ---------------------------------------------------------------------------
-.ai-agent-toolkit-backup-*/   # timestamped backups created by the installer
-graphify-out/                 # Graphify knowledge-graph output (regenerable)
+# --- This repo's own local AI-tool config / install targets -------------------
+# The toolkit installs INTO these dirs; the repo should not track its own copies
+# (e.g. created by running the project-scoped installer from inside the repo).
+.claude/
+.codex/
+.cursor/
+.ai/
+
+# --- Installer backups (timestamped) — regenerable ----------------------------
+.ai-agent-toolkit-backup-*/
+
+# --- Graphify knowledge-graph output — regenerable ----------------------------
+graphify-out/
+
+# --- Logs ---------------------------------------------------------------------
 *.log
 
-# ---------------------------------------------------------------------------
-# Obsidian local workspace state (keep notes, ignore per-machine UI state)
-# ---------------------------------------------------------------------------
+# --- Obsidian per-machine UI state (keep notes, ignore local state) -----------
 wiki/.obsidian/workspace.json
 wiki/.obsidian/workspace-mobile.json
 wiki/.obsidian/cache
 
-# ---------------------------------------------------------------------------
-# OS / editor noise
-# ---------------------------------------------------------------------------
+# --- OS / editor noise --------------------------------------------------------
 .DS_Store
 Thumbs.db
 .idea/
 .vscode/*
 !.vscode/extensions.json
 
-# ---------------------------------------------------------------------------
-# Language tooling (only relevant if you add a Node/Python CLI later)
-# ---------------------------------------------------------------------------
+# --- Language tooling (only relevant if you add a Node/Python CLI later) ------
 node_modules/
 __pycache__/
 *.pyc

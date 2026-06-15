@@ -26,7 +26,8 @@ Do not use this for a quick single-file code review (use `/code-review`) or a st
   - **database-architect-agent** — schema, indexing, query performance, replication, capacity, DR.
   - **ai-architect-agent** — AI/LLM features, model selection, RAG, evaluation, inference cost.
 - **security-architect-agent** — security review, threat modeling, tenant isolation, secrets, access control, mitigation plan.
-- **code-reviewer-agent** — independent code review with severity-rated findings and an approval status. Also covers the QA stage (see Required but missing).
+- **qa-lead-agent** — owns the QA stage: derives a test plan from the acceptance criteria (unit/integration/e2e), validates acceptance-criteria coverage, builds the regression checklist for impacted areas, and reviews test quality and edge/failure/offline coverage. Plans and validates quality; does not own production code or the ship decision.
+- **code-reviewer-agent** — independent code review with severity-rated findings and an approval status.
 - **technical-writer-agent** — documentation updates and a documentation plan, verified against source.
 
 ## Skills Used
@@ -37,7 +38,6 @@ Do not use this for a quick single-file code review (use `/code-review`) or a st
 
 ## Required but missing
 
-- **qa-lead-agent** — does not exist in this toolkit. The QA stage is handled by **code-reviewer-agent** (which reviews tests and edge/failure coverage) combined with the **test-guard** skill and, when writing tests first, the **tdd** skill.
 - **multi-tenant-saas** skill — does not exist. Multi-tenant isolation review is built into **cto-agent** (§6 Multi-Tenant SaaS Rules) and **security-architect-agent**; do not reference a separate skill.
 - **security-review** skill — does not exist as a skill. Use the built-in **/security-review** command and/or **security-architect-agent**.
 - **documentation-quality** skill — does not exist. Use **docs-guard**.
@@ -64,7 +64,7 @@ Run the seven stages in order. Each stage receives the prior stages' outputs as 
 2. **CTO** (`cto-agent`) — review the architecture/approach against requirements: correctness/fit, multi-tenant safety, security posture, scalability (first bottleneck), operational readiness, cost (\$/month and curve), lock-in, and tech debt. Rank risks (Critical/High/Medium/Low) with mitigations. Output: architecture review + ranked risks + cost/ops impact + approve / reject / approve-with-conditions.
 3. **Stack Specialist** (the one agent chosen by stack) — produce a technical plan (pre-implementation) or technical review (post-implementation) for the implementation details, data model, performance, and platform-specific risks. Output: technical plan/review + specialist findings.
 4. **Security** (`security-architect-agent`) — security review and lightweight threat model: authN/authZ, tenant isolation and cross-tenant leakage, input validation/injection, secrets, encryption in transit/at rest, dependency/supply-chain risk, PII/data residency. Output: security findings + mitigation plan. (For a deeper standalone pass, also run `/security-review`.)
-5. **QA** (`code-reviewer-agent` + **test-guard**; **tdd** if writing tests first — qa-lead-agent is missing) — derive a test plan from the acceptance criteria (unit/integration/e2e), a regression checklist for impacted areas, and review existing tests for meaningfulness and edge/failure coverage. Output: test plan + regression checklist + test-quality findings.
+5. **QA** (`qa-lead-agent` + **test-guard**; **tdd** if writing tests first) — derive a test plan from the acceptance criteria (unit/integration/e2e), validate that every acceptance criterion is covered, build a regression checklist for impacted areas, and review existing tests for meaningfulness and edge/failure coverage. Output: test plan + regression checklist + test-quality findings.
 6. **Code Reviewer** (`code-reviewer-agent` + **clean-code-guard**) — independent code review (post-implementation) or design-level review of the plan (pre-implementation): correctness/edge cases, security, performance, architecture fit, maintainability, dependencies, tenancy/data-safety. Severity-rate findings (Blocker/Major/Minor/Nit) with `path:line`. Output: review summary + findings + suggested improvements + per-stage approval status.
 7. **Technical Writer** (`technical-writer-agent` + **docs-guard**) — identify documentation that must change (API docs, runbooks, user guides, changelog, config references), verify documented behavior against source, and produce a documentation plan (and drafts where requested). Output: documentation plan + drafts.
 
@@ -110,13 +110,13 @@ PR: feature/tenant-csv-export (git diff main...feature/tenant-csv-export)
 Constraints: must not leak data across tenants; ship within the sprint.
 ```
 
-Expected flow: Product Manager validates acceptance criteria for the export → CTO checks tenancy/scalability/cost → odoo-architect-agent reviews the module and query path → security-architect-agent checks cross-tenant isolation and PII → code-reviewer-agent + test-guard build the test plan and review tests → code-reviewer-agent + clean-code-guard review the implementation → technical-writer-agent + docs-guard plan the doc updates → consolidated report with an approval status.
+Expected flow: Product Manager validates acceptance criteria for the export → CTO checks tenancy/scalability/cost → odoo-architect-agent reviews the module and query path → security-architect-agent checks cross-tenant isolation and PII → qa-lead-agent + test-guard build the test plan and review tests → code-reviewer-agent + clean-code-guard review the implementation → technical-writer-agent + docs-guard plan the doc updates → consolidated report with an approval status.
 
 ## Platform Notes
 
 ### Claude Code
 
-Save as a slash command at `.claude/commands/full-feature-review.md`. Invoke with `/full-feature-review` plus the inputs. Run each stage as a sub-agent via the Agent/Task tool using the exact agent names (e.g. `product-manager-agent`, `cto-agent`, the chosen specialist, `security-architect-agent`, `code-reviewer-agent`, `technical-writer-agent`), feeding each stage the prior outputs. Apply `clean-code-guard`, `test-guard`, and `docs-guard` via the Skill tool at the relevant stages. Use the built-in `/security-review` for the deeper security pass.
+Save as a slash command at `.claude/commands/full-feature-review.md`. Invoke with `/full-feature-review` plus the inputs. Run each stage as a sub-agent via the Agent/Task tool using the exact agent names (e.g. `product-manager-agent`, `cto-agent`, the chosen specialist, `security-architect-agent`, `qa-lead-agent`, `code-reviewer-agent`, `technical-writer-agent`), feeding each stage the prior outputs. Apply `clean-code-guard`, `test-guard`, and `docs-guard` via the Skill tool at the relevant stages. Use the built-in `/security-review` for the deeper security pass.
 
 ### Codex
 

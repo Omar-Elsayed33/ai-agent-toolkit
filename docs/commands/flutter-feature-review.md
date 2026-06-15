@@ -18,7 +18,8 @@ Do not use this for a quick single-file code review (use `/code-review`) or a st
 ## Agents Used
 
 - **flutter-lead-agent** (lead) — Flutter architecture and layering (presentation/domain/data), state-management correctness, offline-first data flow and sync, SQLite/Drift usage and versioned migrations, isolates, platform channels, printing reliability, performance (jank/startup/memory/app size), build/crash/leak investigation, dependency review, and platform parity. Tags platform-specific findings (Android/iOS/Web/Windows/macOS/Linux).
-- **code-reviewer-agent** — independent, read-only code review with severity-rated findings (Blocker/Major/Minor/Nit) and an approval status. Also covers the QA/test-review stage (see Required but missing).
+- **qa-lead-agent** — owns the QA/test-review stage: derives a test plan from the acceptance criteria and the Flutter lead's findings (unit/widget/golden), validates acceptance-criteria coverage, and reviews whether tests cover offline and failure paths, not just the happy path. Plans and validates quality; does not own production code or the ship decision.
+- **code-reviewer-agent** — independent, read-only code review with severity-rated findings (Blocker/Major/Minor/Nit) and an approval status.
 - **security-architect-agent** — security review for the Flutter surface: secret storage and tokens in the client bundle, transport security (TLS/cert pinning), tenant data isolation, secure local storage, permissions, and dependency CVEs; produces findings and a mitigation plan.
 
 ## Skills Used
@@ -28,7 +29,6 @@ Do not use this for a quick single-file code review (use `/code-review`) or a st
 
 ## Required but missing
 
-- **qa-lead-agent** — does not exist in this toolkit. The QA/test stage is handled by **code-reviewer-agent** (which reviews whether tests exist, are meaningful, and cover edge/failure/offline paths) combined with the **test-guard** skill, and the **tdd** skill when writing tests first.
 - **flutter-pos-architecture**, **offline-first**, and **performance-review** — these are **not** separate skills. The corresponding expertise (POS architecture, offline-first/local-source-of-truth design, and performance/jank/startup/memory/app-size review) is built into **flutter-lead-agent**; reference the agent rather than a non-existent skill.
 
 ## Required Inputs
@@ -68,7 +68,7 @@ Run the four stages in order. Each stage receives the prior stages' outputs as c
 
 2. **Security** (`security-architect-agent`) — Flutter-focused security review and lightweight threat model: secrets/keys/tokens in code or the client bundle, secure storage of tokens and sensitive data, transport security (TLS, cert pinning where warranted), tenant data isolation across DB/cache/files, runtime permissions (least privilege), and dependency CVEs. Never print secret values — report locations and recommend rotation. Output: security findings (Critical/High/Medium/Low) + mitigation plan. (For a deeper standalone pass, also run `/security-review`.)
 
-3. **QA / Test Review** (`code-reviewer-agent` + **test-guard**; **tdd** if writing tests first — qa-lead-agent is missing) — derive a test plan from the acceptance criteria and the Flutter lead's findings: unit (logic/sync/conflict resolution), widget, and golden tests where UI stability matters, explicitly covering **offline and failure paths**, not just the happy path. Review existing tests for meaningfulness and edge/failure coverage; flag brittle or implementation-coupled tests. Output: test plan + regression checklist + test-quality findings.
+3. **QA / Test Review** (`qa-lead-agent` + **test-guard**; **tdd** if writing tests first) — derive a test plan from the acceptance criteria and the Flutter lead's findings: unit (logic/sync/conflict resolution), widget, and golden tests where UI stability matters, explicitly covering **offline and failure paths**, not just the happy path. Review existing tests for meaningfulness and edge/failure coverage; flag brittle or implementation-coupled tests. Output: test plan + regression checklist + test-quality findings.
 
 4. **Code Review** (`code-reviewer-agent` + **clean-code-guard**) — independent code review (post-implementation) or design-level review (pre-implementation): correctness/edge cases, async/isolate misuse, lifecycle/`dispose` leaks, performance, architecture fit, maintainability, dependencies, and tenancy/data-safety. Severity-rate findings (Blocker/Major/Minor/Nit) with `path:line`. Output: review summary + findings + suggested improvements + per-stage approval status.
 
@@ -99,7 +99,7 @@ A single consolidated **Flutter Review Report**:
 - **Never ship secrets in the client bundle.** Report secret locations, recommend rotation, and never print actual secret values.
 - **Ground every claim in evidence** — cite `path:line`, command output, or a URL. Mark anything unverified as an open question, not a finding. Verify SDK/plugin/CVE/version facts via research (pub.dev/official docs), never from memory. Profile before asserting a performance problem; reproduce before asserting a bug.
 - **Tag platform-specific findings.** A finding true only on Android/iOS/Web/desktop must say so; do not generalize across platforms not in scope.
-- **Never invent agents or skills.** Use the mapping in "Required but missing" — never pretend a missing name (qa-lead-agent, flutter-pos-architecture, offline-first, performance-review) exists.
+- **Never invent agents or skills.** Use the mapping in "Required but missing" — never pretend a missing name (flutter-pos-architecture, offline-first, performance-review) exists.
 - **Independence of the verdict.** Do not soften the approval status under deadline or authorship pressure. A Blocker/Critical with no acceptable mitigation forces Rejected.
 - **`post-implementation` requires a diff/PR.** Without a concrete change to review, run in `pre-implementation` mode instead of guessing.
 
@@ -118,13 +118,13 @@ Printing: Bluetooth (BLE) thermal printer + network fallback (TCP 9100)
 Constraints: must work fully offline; no cross-tenant data; ship this sprint.
 ```
 
-Expected flow: flutter-lead-agent confirms SDK/platforms/state-management/persistence, then reviews layering, the offline-first queue + local-source-of-truth flow, Drift migration safety, isolate/off-thread byte building for the receipt, and the BLE-vs-network printing path with queue/timeout/retry → security-architect-agent checks token storage, transport security, tenant isolation, and permissions → code-reviewer-agent + test-guard build the test plan and review tests for offline and failure-path coverage → code-reviewer-agent + clean-code-guard review the implementation → consolidated Flutter review report with an approval status, platform-tagged findings, and required changes.
+Expected flow: flutter-lead-agent confirms SDK/platforms/state-management/persistence, then reviews layering, the offline-first queue + local-source-of-truth flow, Drift migration safety, isolate/off-thread byte building for the receipt, and the BLE-vs-network printing path with queue/timeout/retry → security-architect-agent checks token storage, transport security, tenant isolation, and permissions → qa-lead-agent + test-guard build the test plan and review tests for offline and failure-path coverage → code-reviewer-agent + clean-code-guard review the implementation → consolidated Flutter review report with an approval status, platform-tagged findings, and required changes.
 
 ## Platform Notes
 
 ### Claude Code
 
-Save as a slash command at `.claude/commands/flutter-feature-review.md`. Invoke with `/flutter-feature-review` plus the inputs. Run each stage as a sub-agent via the Agent/Task tool using the exact agent names (`flutter-lead-agent`, `security-architect-agent`, `code-reviewer-agent`), feeding each stage the prior outputs. Apply `clean-code-guard` and `test-guard` via the Skill tool at the code-review and QA stages, and `tdd` when writing tests first. Use the built-in `/security-review` for the deeper security pass.
+Save as a slash command at `.claude/commands/flutter-feature-review.md`. Invoke with `/flutter-feature-review` plus the inputs. Run each stage as a sub-agent via the Agent/Task tool using the exact agent names (`flutter-lead-agent`, `security-architect-agent`, `qa-lead-agent`, `code-reviewer-agent`), feeding each stage the prior outputs. Apply `clean-code-guard` and `test-guard` via the Skill tool at the code-review and QA stages, and `tdd` when writing tests first. Use the built-in `/security-review` for the deeper security pass.
 
 ### Codex
 

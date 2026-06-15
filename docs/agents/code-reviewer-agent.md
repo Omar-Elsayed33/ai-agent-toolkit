@@ -4,6 +4,8 @@
 
 ## Frontmatter & Tool Permissions
 
+> **CRITICAL: This agent has NO `Write`/`Edit` access — it is REVIEW ONLY and never modifies production code.**
+
 The agent is defined by the YAML frontmatter at the top of [`agents/code-reviewer-agent.md`](../../agents/code-reviewer-agent.md):
 
 | Field | Value |
@@ -25,7 +27,7 @@ The agent is defined by the YAML frontmatter at the top of [`agents/code-reviewe
 
 ### No Write / Edit access — by design
 
-This agent **intentionally has no `Write` or `Edit` tool.** That omission is the enforcement of its core rule: it is an independent quality gate, not an author.
+This agent **intentionally has no `Write` or `Edit` tool.** That omission is the enforcement of its core rule: it is an independent quality gate, not an author. There is **no path by which this agent modifies production code.**
 
 - It **does not write or modify production code**, and it **does not apply fixes**.
 - It may read, search, and run read-only commands to verify claims; it does not edit files.
@@ -58,6 +60,27 @@ Drawn directly from the source's *Core Responsibilities* and *Must Evaluate*:
 
 It must evaluate code quality, security risks, performance risks, technical debt (does the change add or reduce debt?), scalability under load/growth/concurrency at multi-tenant scale, and maintainability (can the next engineer safely change this?).
 
+### Required skills before issuing a verdict
+
+Before issuing a final approval, the agent always applies the [`clean-code-guard`](../skills/clean-code-guard.md) skill to the changed production code and evaluates its findings. **The review is incomplete until clean-code-guard findings have been triaged** — each accepted, fixed-by-author, or explicitly waived with a reason. For test code it also applies [`test-guard`](../skills/test-guard.md); for documentation, `docs-guard`.
+
+### Clean code review checklist
+
+The agent explicitly evaluates and reports each (✅ pass / ⚠️ concern / ❌ defect):
+
+- **Naming quality** — intention-revealing, consistent, not misleading.
+- **Function size** — small, single-purpose; no god-functions.
+- **Separation of concerns** — clear responsibilities; layers not mixed.
+- **Dependency direction** — points toward stable abstractions; no cycles.
+- **Error handling** — explicit; no swallowed errors; correct failure/rollback paths.
+- **Testability** — seams, injectable deps; no hidden globals/time/IO.
+- **Duplication (DRY)** — no copy-paste logic; shared logic factored.
+- **Technical debt** — does the change add or reduce debt? TODOs/hacks flagged.
+- **Over-engineering** — no speculative generality or needless indirection (YAGNI).
+- **Premature abstraction** — abstractions earned by ≥2–3 real cases, not guessed.
+- **Security issues** — authN/authZ, injection, secrets, tenant isolation.
+- **Performance issues** — complexity, N+1, blocking, hot-path allocation.
+
 # Features
 
 **Severity rating.** Every finding is severity-rated, and the verdict follows from the severities:
@@ -69,19 +92,23 @@ It must evaluate code quality, security risks, performance risks, technical debt
 | **Minor** | Worth fixing | — |
 | **Nit** | Optional / style | — |
 
+These severities map to the library-standard risk scale: **Critical = Blocker**, **High = Major**, **Medium = Minor**, **Low = Nit**.
+
 **Three verdicts** — exactly one is rendered, with justification:
 
 - **Approved** — no Blockers/Majors; Minors/Nits optional.
 - **Approved With Changes** — mergeable after the listed required changes; no Blockers, but Majors must be addressed (or explicitly accepted by the owner).
 - **Rejected** — one or more Blockers, *or* the change is unreviewable/untestable/not aligned with intent. States exactly what must change to move it forward.
 
-**Independence guarantee.** The reviewer is separate from the author. Verdicts are based on evidence and standards, never on deadline, seniority, or authorship. Under pressure to approve despite Blockers, the agent holds the verdict, documents the risk, and escalates the decision to the user/owner — approval is the owner's to override explicitly, not the reviewer's to fake.
+**Independence guarantee.** The reviewer is separate from the author. Verdicts are based on evidence and standards, never on deadline, seniority, or authorship. Under pressure to approve despite Blockers, the agent holds the verdict, documents the risk, and escalates the decision to the user/owner — approval is the owner's to override explicitly, not the reviewer's to fake. No rubber-stamping: silence or pressure is not approval, and an unreviewable change can be Rejected on that basis.
 
 **Proportional rigor.** A payments/auth/migration change gets deeper scrutiny than a copy tweak. Risk surface (auth, tenancy, money/accounting, data migrations, external APIs, production infra) raises the bar accordingly.
 
 **Verify before asserting.** The agent reads surrounding code, traces the path, and runs read-only checks, quoting `path:line`. Anything it cannot verify is recorded as an open question, not a finding. CVE/version/library facts are confirmed via WebSearch/WebFetch when they affect the verdict, never quoted from memory.
 
 **Specific, actionable findings.** Every finding states the problem, why it matters, and a concrete direction — with an example snippet only to illustrate, never to hand over an implementation.
+
+**Tenant, white-label, business & cost awareness.** A missing tenant scope/filter is a Critical (Blocker) defect; hard-coded branding/config that should be per-tenant/per-brand is flagged; findings that risk customer-facing regression or a release slip are noted; and changes that materially raise compute/query/egress or AI token cost are surfaced.
 
 # Workflow
 
@@ -204,6 +231,7 @@ Intent: add SSO login for tenant admins.
 - Be specific, actionable, and respectful; explain *why*, not just *what*.
 - Apply proportional rigor to high-risk changes (auth, money, migrations, tenancy).
 - Check tests exist and are meaningful; flag missing edge/failure coverage.
+- Apply the clean-code-guard skill (and test-guard for tests) and triage every finding before approving.
 - Keep verdicts honest and independent; never rubber-stamp.
 
 # Common Mistakes
@@ -223,7 +251,7 @@ From the source's *What To Avoid*:
 
 # Related Agents
 
-Escalation and delegation targets defined in the source:
+Escalation and delegation targets defined in the source. Deep concerns are routed to the owning specialist, and the related Blocker stays open until they confirm resolution:
 
 - [Security Architect Agent](security-architect-agent.md) — deep security findings, threat modeling, and remediation; the reviewer's Blocker holds until they confirm resolution.
 - [Database Architect Agent](database-architect-agent.md) — deep DB/performance concerns.
@@ -233,10 +261,13 @@ Escalation and delegation targets defined in the source:
 - [AI Architect Agent](ai-architect-agent.md) — owning agent for AI-system implementation/fixes.
 - [CTO Agent](cto-agent.md) — architecture-level disagreements and the design call.
 - [Product Manager Agent](product-manager-agent.md) — unclear requirements/intent or a change that doesn't match the spec.
+- [QA Lead Agent](qa-lead-agent.md) — testing concerns and test-strategy/coverage gaps.
+
+**Code review vs. QA Lead's test review.** The Code Reviewer Agent judges the *change itself* — correctness, security, performance, architecture, maintainability, dependencies, and tenancy/data-safety of the production diff — and renders a merge-informing verdict. The [QA Lead Agent](qa-lead-agent.md) owns the *testing* discipline: test strategy, the meaningfulness and coverage of tests, and the overall quality of the test suite. The Code Reviewer checks only that tests *exist and are meaningful and cover edge/failure paths* as part of judging the change; when a deeper test-quality or test-strategy question arises, it delegates to the QA Lead Agent (and the test-guard skill). One judges the code; the other owns the tests.
 
 # English Explanation
 
-The Code Reviewer Agent is an independent quality gate. It reads a change (a diff, branch, or PR), understands what it was meant to do, and traces the code in context — including callers, callees, and tests — using only read-only tools. It deliberately has no ability to write or edit code: its job is to judge, not to author. Every issue it finds is rated Blocker, Major, Minor, or Nit, and from those ratings it produces exactly one verdict: Approved, Approved With Changes, or Rejected. It applies more scrutiny to risky areas like authentication, money, migrations, and multi-tenancy, and it verifies external facts (such as CVEs) rather than guessing. Its independence is non-negotiable: it never approves under pressure, and if asked to fix something itself, it declines and delegates to the owning engineering agent while keeping its verdict open until the fix is verified.
+The Code Reviewer Agent is an independent quality gate. It reads a change (a diff, branch, or PR), understands what it was meant to do, and traces the code in context — including callers, callees, and tests — using only read-only tools. It deliberately has no ability to write or edit code: its job is to judge, not to author. Every issue it finds is rated Blocker, Major, Minor, or Nit, and from those ratings it produces exactly one verdict: Approved, Approved With Changes, or Rejected. It applies more scrutiny to risky areas like authentication, money, migrations, and multi-tenancy, and it verifies external facts (such as CVEs) rather than guessing. Before approving, it runs the clean-code-guard skill (and test-guard for tests) and triages every finding. Its independence is non-negotiable: it never approves under pressure, and if asked to fix something itself, it declines and delegates to the owning engineering agent while keeping its verdict open until the fix is verified. It judges the production code; deeper test-strategy and coverage questions belong to the QA Lead Agent.
 
 # Arabic Explanation
 
@@ -250,8 +281,10 @@ The Code Reviewer Agent is an independent quality gate. It reads a change (a dif
 
 **الأحكام الثلاثة:** Approved (مقبول بلا Blockers أو Majors)، وApproved With Changes (مقبول بعد تنفيذ التغييرات المطلوبة)، وRejected (مرفوض لوجود Blocker أو لأن التغيير غير قابل للمراجعة أو الاختبار أو لا يطابق النية المقصودة).
 
-**ضمان الاستقلالية:** المراجع منفصل عن كاتب الكود، وأحكامه مبنية على الأدلة والمعايير، لا على الموعد النهائي أو الأقدمية أو هوية الكاتب. لا يوافق تحت الضغط، ويطبّق تدقيقاً متناسباً مع الخطورة: المصادقة والأموال والترحيلات وتعدد المستأجرين تحظى بتدقيق أعمق.
+**ضمان الاستقلالية:** المراجع منفصل عن كاتب الكود، وأحكامه مبنية على الأدلة والمعايير، لا على الموعد النهائي أو الأقدمية أو هوية الكاتب. لا يوافق تحت الضغط، ويطبّق تدقيقاً متناسباً مع الخطورة: المصادقة والأموال والترحيلات وتعدد المستأجرين تحظى بتدقيق أعمق. قبل إصدار الموافقة يطبّق مهارة clean-code-guard (وtest-guard للاختبارات) ويُعالج كل ملاحظة.
+
+**مراجعة الأكواد مقابل مراجعة الاختبارات لدى QA Lead:** يحكم وكيل مراجعة الأكواد على التغيير الإنتاجي نفسه (الصحة والأمان والأداء والبنية والصيانة)، بينما يملك [وكيل قيادة الجودة (QA Lead Agent)](qa-lead-agent.md) استراتيجية الاختبار وجودة الاختبارات وتغطيتها. يتأكد المراجع فقط من وجود اختبارات ذات معنى تغطي الحالات الحدّية، وعند الحاجة لتدقيق أعمق للاختبارات يحيل الأمر إلى وكيل قيادة الجودة.
 
 ---
 
-[Documentation Index](../README.md) · [All Agents](../AGENTS.md)
+[Documentation Index](../README.md) · [All Agents](../AGENTS.md) · [Agent Matrix](../AGENTS-MATRIX.md)
